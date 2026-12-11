@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lịch ôn của tôi - Ebbinghaus THCS (Huỳnh Hải Yến)</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="logo">
+        <span class="logo-icon">🧠</span>
+        <div>
+          <strong>Ebbinghaus THCS</strong>
+          <small>Tác giả: HUỲNH HẢI YẾN</small>
+        </div>
+      </div>
+
+      <nav class="menu" aria-label="Điều hướng chính">
+        <a class="menu-link" href="index.html">🏠 Trang chủ &amp; Môn học</a>
+        <a class="menu-link" href="mon-hoc.html?id=toan">📘 Chi tiết môn học</a>
+        <a class="menu-link active" href="lich-on.html">📅 Lịch ôn của tôi</a>
+        <a class="menu-link" href="gioi-thieu.html">✨ Ebbinghaus &amp; Tác giả</a>
+      </nav>
+
+      <div class="sidebar-tip">
+        <span>Chu kỳ vàng</span>
+        <p>1 ngày · 3 ngày · 7 ngày · 14 ngày · 30 ngày</p>
+      </div>
+    </aside>
+
+    <main class="content">
+      <header class="page-top">
+        <div>
+          <h1>📅 Lịch ôn tập của tôi</h1>
+          <p id="today-text"></p>
+        </div>
+        <button type="button" class="btn-primary" id="open-add-form-btn">+ Thêm bài học mới</button>
+      </header>
+
+      <form id="full-lesson-form" class="panel-form hidden">
+        <h3>Tạo lịch nhắc Ebbinghaus mới</h3>
+        <div class="form-grid">
+          <div>
+            <label for="fl-title">Tên bài học *</label>
+            <input type="text" id="fl-title" placeholder="Ví dụ: Định lí Thales - Toán 8" required />
+          </div>
+          <div>
+            <label for="fl-subject">Môn học</label>
+            <select id="fl-subject"></select>
+          </div>
+          <div>
+            <label for="fl-grade">Khối lớp</label>
+            <select id="fl-grade">
+              <option value="Lớp 6">Lớp 6</option>
+              <option value="Lớp 7">Lớp 7</option>
+              <option value="Lớp 8">Lớp 8</option>
+              <option value="Lớp 9">Lớp 9</option>
+            </select>
+          </div>
+          <div>
+            <label for="fl-link">Link bài học / tài liệu</label>
+            <input type="url" id="fl-link" placeholder="https://..." />
+          </div>
+        </div>
+        <div class="form-mt">
+          <label for="fl-note">Ghi chú trọng tâm / công thức</label>
+          <textarea id="fl-note" rows="2" placeholder="Viết ngắn gọn ý chính để nhìn lại nhanh..."></textarea>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">Lưu &amp; hẹn nhắc ngày mai</button>
+          <button type="button" class="btn-ghost" id="cancel-form-btn">Đóng</button>
+        </div>
+      </form>
+
+      <h2 class="section-heading">Cần ôn hôm nay</h2>
+      <div id="due-list" class="lesson-stack"></div>
+
+      <h2 class="section-heading">Tất cả bài học đã lưu</h2>
+      <div id="all-saved-list" class="lesson-stack"></div>
+    </main>
+  </div>
+
+  <script src="core.js"></script>
+  <script>
+    const sel = document.getElementById("fl-subject");
+    sel.innerHTML = SUBJECTS.map(
+      (s) => `<option value="${escapeHTML(s.name)}">${escapeHTML(s.name)}</option>`
+    ).join("");
+
+    function lessonCardTemplate(item) {
+      const cycleText = item.done
+        ? "Đã xong đủ 5 mốc"
+        : `Mốc ${item.step + 1}/5 (sau ${INTERVALS[item.step]} ngày)`;
+
+      return `
+        <div class="lesson-item">
+          <div>
+            <div class="tags-row">
+              <span class="tag">${escapeHTML(item.subjectName)}</span>
+              <span class="tag">${escapeHTML(item.grade)}</span>
+              <span class="tag ${item.done ? "green" : "amber"}">${cycleText}</span>
+            </div>
+            <strong>${escapeHTML(item.title)}</strong>
+            ${item.note ? `<p class="lesson-note">${escapeHTML(item.note)}</p>` : ""}
+            <p class="lesson-note">Lịch nhắc tiếp theo: <strong>${escapeHTML(item.nextDate)}</strong></p>
+          </div>
+          <div class="lesson-actions">
+            ${item.link ? `<a class="btn-ghost" href="${escapeHTML(item.link)}" target="_blank" rel="noopener">Mở link ↗</a>` : ""}
+            ${!item.done ? `<button type="button" class="btn-ok" data-review="${item.id}">✓ Đã ôn</button>` : ""}
+            <button type="button" class="btn-del" data-delete="${item.id}">Xoá</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPlan() {
+      const state = loadState();
+      const today = todayISO();
+      document.getElementById("today-text").textContent =
+        `Hôm nay: ${new Date().toLocaleDateString("vi-VN")} — Ôn đúng ngày giúp giảm quên lãng.`;
+
+      const due = state.lessons.filter((l) => !l.done && l.nextDate <= today);
+      document.getElementById("due-list").innerHTML = due.length
+        ? due.map(lessonCardTemplate).join("")
+        : `<div class="empty-card">Hôm nay chưa có bài nào đến hạn ôn. Bạn có thể thêm bài mới hoặc mở <a href="index.html">Trang chủ</a> để chọn môn.</div>`;
+
+      document.getElementById("all-saved-list").innerHTML = state.lessons.length
+        ? state.lessons.map(lessonCardTemplate).join("")
+        : `<div class="empty-card">Danh sách đang trống. Hãy thêm bài học đầu tiên của bạn!</div>`;
+
+      document.querySelectorAll("[data-review]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          markReviewed(btn.dataset.review);
+          renderPlan();
+        });
+      });
+
+      document.querySelectorAll("[data-delete]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          removeLesson(btn.dataset.delete);
+          renderPlan();
+        });
+      });
+    }
+
+    const fullForm = document.getElementById("full-lesson-form");
+    document.getElementById("open-add-form-btn").addEventListener("click", () => {
+      fullForm.classList.toggle("hidden");
+    });
+    document.getElementById("cancel-form-btn").addEventListener("click", () => {
+      fullForm.classList.add("hidden");
+    });
+
+    fullForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      createLesson({
+        title: document.getElementById("fl-title").value,
+        subjectName: document.getElementById("fl-subject").value,
+        grade: document.getElementById("fl-grade").value,
+        link: document.getElementById("fl-link").value,
+        note: document.getElementById("fl-note").value
+      });
+      fullForm.reset();
+      fullForm.classList.add("hidden");
+      renderPlan();
+    });
+
+    renderPlan();
+  </script>
+</body>
+</html>

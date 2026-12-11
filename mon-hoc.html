@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chi tiết môn học - Ebbinghaus THCS (Huỳnh Hải Yến)</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="logo">
+        <span class="logo-icon">🧠</span>
+        <div>
+          <strong>Ebbinghaus THCS</strong>
+          <small>Tác giả: HUỲNH HẢI YẾN</small>
+        </div>
+      </div>
+
+      <nav class="menu" aria-label="Điều hướng chính">
+        <a class="menu-link" href="index.html">🏠 Trang chủ &amp; Môn học</a>
+        <a class="menu-link active" href="mon-hoc.html?id=toan">📘 Chi tiết môn học</a>
+        <a class="menu-link" href="lich-on.html">📅 Lịch ôn của tôi</a>
+        <a class="menu-link" href="gioi-thieu.html">✨ Ebbinghaus &amp; Tác giả</a>
+      </nav>
+
+      <div class="sidebar-tip">
+        <span>Chu kỳ vàng</span>
+        <p>1 ngày · 3 ngày · 7 ngày · 14 ngày · 30 ngày</p>
+      </div>
+    </aside>
+
+    <main class="content">
+      <div class="breadcrumb-bar">
+        <a class="btn-ghost" href="index.html">← Quay lại Trang chủ</a>
+        <a class="btn-soft" href="lich-on.html">Xem Lịch ôn của tôi →</a>
+      </div>
+
+      <div id="subject-detail-card" class="detail-banner"></div>
+
+      <h2 class="section-heading">Các kiến thức trọng tâm (Lớp 6 – Lớp 9)</h2>
+      <div id="subject-grades-list" class="grade-stack"></div>
+
+      <div class="quick-add-box">
+        <h3>Thêm nhanh bài học của môn này vào lịch nhắc</h3>
+        <form id="quick-subject-form" class="inline-form">
+          <input type="text" id="qs-title" placeholder="Tên bài cần ôn (VD: Hàm số bậc hai lớp 9)..." required />
+          <select id="qs-grade">
+            <option value="Lớp 6">Lớp 6</option>
+            <option value="Lớp 7">Lớp 7</option>
+            <option value="Lớp 8">Lớp 8</option>
+            <option value="Lớp 9">Lớp 9</option>
+          </select>
+          <input type="url" id="qs-link" placeholder="Link tài liệu / bài mẫu (tuỳ chọn)" />
+          <button type="submit" class="btn-primary">+ Lưu lịch ôn</button>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <script src="core.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const subjectId = params.get("id") || SUBJECTS[0].id;
+    const currentSubject = SUBJECTS.find((s) => s.id === subjectId) || SUBJECTS[0];
+
+    document.title = `${currentSubject.name} - Ebbinghaus THCS (Huỳnh Hải Yến)`;
+
+    document.getElementById("subject-detail-card").innerHTML = `
+      <span class="pill">${escapeHTML(currentSubject.group)}</span>
+      <h1>${currentSubject.icon} ${escapeHTML(currentSubject.name)}</h1>
+      <p>${escapeHTML(currentSubject.summary)}</p>
+      <div style="margin-top:12px;">
+        <a class="btn-soft" href="${escapeHTML(currentSubject.sampleLink)}" target="_blank" rel="noopener">Mở tài liệu tham khảo ↗</a>
+      </div>
+    `;
+
+    const gradeOrder = ["Lớp 6", "Lớp 7", "Lớp 8", "Lớp 9"];
+    document.getElementById("subject-grades-list").innerHTML = gradeOrder
+      .map(
+        (g) => `
+        <div class="grade-box">
+          <div class="grade-box-head">
+            <span class="grade-badge">${g}</span>
+            <button type="button" class="btn-soft" data-prefill-grade="${g}">+ Chọn khối này</button>
+          </div>
+          <p>${escapeHTML(currentSubject.grades[g])}</p>
+        </div>
+      `
+      )
+      .join("");
+
+    document.querySelectorAll("[data-prefill-grade]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.getElementById("qs-grade").value = btn.dataset.prefillGrade;
+        document.getElementById("qs-title").focus();
+      });
+    });
+
+    document.getElementById("quick-subject-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const titleEl = document.getElementById("qs-title");
+      const gradeEl = document.getElementById("qs-grade");
+      const linkEl = document.getElementById("qs-link");
+
+      createLesson({
+        title: titleEl.value,
+        subjectName: currentSubject.name,
+        grade: gradeEl.value,
+        link: linkEl.value || currentSubject.sampleLink,
+        note: currentSubject.grades[gradeEl.value] || ""
+      });
+
+      window.location.href = "lich-on.html";
+    });
+  </script>
+</body>
+</html>
