@@ -41,8 +41,10 @@
       <h2 class="section-heading">Các kiến thức trọng tâm (Lớp 6 – Lớp 9)</h2>
       <div id="subject-grades-list" class="grade-stack"></div>
 
+      <div id="lecture-section-wrapper"></div>
+
       <div class="quick-add-box">
-        <h3>Thêm nhanh bài học của môn này vào lịch nhắc</h3>
+        <h3>Thêm bài học tự nhập của môn này vào lịch nhắc</h3>
         <form id="quick-subject-form" class="inline-form">
           <input type="text" id="qs-title" placeholder="Tên bài cần ôn (VD: Hàm số bậc hai lớp 9)..." required />
           <select id="qs-grade">
@@ -51,7 +53,7 @@
             <option value="Lớp 8">Lớp 8</option>
             <option value="Lớp 9">Lớp 9</option>
           </select>
-          <input type="url" id="qs-link" placeholder="Link tài liệu / bài mẫu (tuỳ chọn)" />
+          <input type="url" id="qs-link" placeholder="Link bài giảng / tài liệu (tuỳ chọn)" />
           <button type="submit" class="btn-primary">+ Lưu lịch ôn</button>
         </form>
       </div>
@@ -59,6 +61,7 @@
   </div>
 
   <script src="core.js"></script>
+  <script src="bai-giang.js"></script>
   <script>
     const params = new URLSearchParams(window.location.search);
     const subjectId = params.get("id") || SUBJECTS[0].id;
@@ -70,9 +73,6 @@
       <span class="pill">${escapeHTML(currentSubject.group)}</span>
       <h1>${currentSubject.icon} ${escapeHTML(currentSubject.name)}</h1>
       <p>${escapeHTML(currentSubject.summary)}</p>
-      <div style="margin-top:12px;">
-        <a class="btn-soft" href="${escapeHTML(currentSubject.sampleLink)}" target="_blank" rel="noopener">Mở tài liệu tham khảo ↗</a>
-      </div>
     `;
 
     const gradeOrder = ["Lớp 6", "Lớp 7", "Lớp 8", "Lớp 9"];
@@ -96,6 +96,65 @@
         document.getElementById("qs-title").focus();
       });
     });
+
+    // Render liên kết bài giảng chi tiết cho từng bài học (trừ HĐTN & GDTC)
+    const lectureWrapper = document.getElementById("lecture-section-wrapper");
+    const subjectLectures = getLecturesForSubject(currentSubject.id);
+
+    if (subjectLectures) {
+      let html = `<h2 class="section-heading">🎬 Liên kết bài giảng chi tiết theo từng bài học</h2>`;
+      gradeOrder.forEach((g) => {
+        const items = subjectLectures[g] || [];
+        if (!items.length) return;
+        html += `
+          <div class="lecture-group-title">
+            <span class="grade-badge">${g} (${items.length} chuyên đề bài giảng)</span>
+          </div>
+          <div class="lecture-list">
+            ${items
+              .map(
+                (lec, idx) => `
+              <div class="lecture-card">
+                <div>
+                  <h4>${escapeHTML(lec.lesson)}</h4>
+                  <p>${escapeHTML(lec.summary)}</p>
+                </div>
+                <div class="lecture-actions">
+                  <a class="btn-ghost" href="${escapeHTML(lec.url)}" target="_blank" rel="noopener">Mở bài giảng ↗</a>
+                  <button type="button" class="btn-primary" data-save-lecture="${g}|${idx}">+ Lưu bài này</button>
+                </div>
+              </div>
+            `
+              )
+              .join("")}
+          </div>
+        `;
+      });
+      lectureWrapper.innerHTML = html;
+
+      lectureWrapper.querySelectorAll("[data-save-lecture]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const [g, idxStr] = btn.dataset.saveLecture.split("|");
+          const lec = subjectLectures[g][Number(idxStr)];
+          if (!lec) return;
+          createLesson({
+            title: lec.lesson,
+            subjectName: currentSubject.name,
+            grade: g,
+            link: lec.url,
+            note: lec.summary
+          });
+          btn.textContent = "✓ Đã lưu vào lịch";
+          btn.disabled = true;
+        });
+      });
+    } else {
+      lectureWrapper.innerHTML = `
+        <div class="empty-card" style="margin-bottom:24px;">
+          Môn <strong>${escapeHTML(currentSubject.name)}</strong> tập trung vào thực hành và rèn luyện trên lớp nên không tách danh sách link bài giảng lý thuyết. Bạn vẫn có thể tự thêm nội dung ghi nhớ ở khung bên dưới.
+        </div>
+      `;
+    }
 
     document.getElementById("quick-subject-form").addEventListener("submit", (e) => {
       e.preventDefault();

@@ -599,3 +599,55 @@ textarea {
     align-items: flex-start;
   }
 }
+
+
+/* Danh sách bài giảng chi tiết theo từng bài học */
+.lecture-group-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 18px 0 10px;
+}
+
+.lecture-list {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.lecture-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  box-shadow: var(--shadow);
+}
+
+.lecture-card h4 {
+  font-size: 15.5px;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.lecture-card p {
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.lecture-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+@media (max-width: 860px) {
+  .lecture-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

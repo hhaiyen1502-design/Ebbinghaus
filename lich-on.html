@@ -43,10 +43,6 @@
         <h3>Tạo lịch nhắc Ebbinghaus mới</h3>
         <div class="form-grid">
           <div>
-            <label for="fl-title">Tên bài học *</label>
-            <input type="text" id="fl-title" placeholder="Ví dụ: Định lí Thales - Toán 8" required />
-          </div>
-          <div>
             <label for="fl-subject">Môn học</label>
             <select id="fl-subject"></select>
           </div>
@@ -60,9 +56,19 @@
             </select>
           </div>
           <div>
-            <label for="fl-link">Link bài học / tài liệu</label>
-            <input type="url" id="fl-link" placeholder="https://..." />
+            <label for="fl-preset">Chọn nhanh bài giảng có sẵn (tự điền link)</label>
+            <select id="fl-preset">
+              <option value="">-- Tự nhập bài mới bên dưới --</option>
+            </select>
           </div>
+          <div>
+            <label for="fl-title">Tên bài học *</label>
+            <input type="text" id="fl-title" placeholder="Ví dụ: Định lí Thales - Toán 8" required />
+          </div>
+        </div>
+        <div class="form-mt">
+          <label for="fl-link">Link bài giảng / tài liệu</label>
+          <input type="url" id="fl-link" placeholder="https://..." />
         </div>
         <div class="form-mt">
           <label for="fl-note">Ghi chú trọng tâm / công thức</label>
@@ -83,11 +89,44 @@
   </div>
 
   <script src="core.js"></script>
+  <script src="bai-giang.js"></script>
   <script>
-    const sel = document.getElementById("fl-subject");
-    sel.innerHTML = SUBJECTS.map(
-      (s) => `<option value="${escapeHTML(s.name)}">${escapeHTML(s.name)}</option>`
+    const selSubject = document.getElementById("fl-subject");
+    const selGrade = document.getElementById("fl-grade");
+    const selPreset = document.getElementById("fl-preset");
+
+    selSubject.innerHTML = SUBJECTS.map(
+      (s) => `<option value="${escapeHTML(s.id)}">${escapeHTML(s.name)}</option>`
     ).join("");
+
+    function refreshLecturePresets() {
+      const subId = selSubject.value;
+      const grade = selGrade.value;
+      const lecturesByGrade = getLecturesForSubject(subId);
+      const items = (lecturesByGrade && lecturesByGrade[grade]) || [];
+
+      selPreset.innerHTML =
+        `<option value="">-- Chọn bài giảng để tự điền link (${items.length} bài) --</option>` +
+        items
+          .map(
+            (lec, idx) => `<option value="${idx}">${escapeHTML(lec.lesson)}</option>`
+          )
+          .join("");
+    }
+
+    selSubject.addEventListener("change", refreshLecturePresets);
+    selGrade.addEventListener("change", refreshLecturePresets);
+
+    selPreset.addEventListener("change", () => {
+      if (selPreset.value === "") return;
+      const subId = selSubject.value;
+      const grade = selGrade.value;
+      const lec = getLecturesForSubject(subId)?.[grade]?.[Number(selPreset.value)];
+      if (!lec) return;
+      document.getElementById("fl-title").value = lec.lesson;
+      document.getElementById("fl-link").value = lec.url;
+      document.getElementById("fl-note").value = lec.summary;
+    });
 
     function lessonCardTemplate(item) {
       const cycleText = item.done
@@ -107,7 +146,7 @@
             <p class="lesson-note">Lịch nhắc tiếp theo: <strong>${escapeHTML(item.nextDate)}</strong></p>
           </div>
           <div class="lesson-actions">
-            ${item.link ? `<a class="btn-ghost" href="${escapeHTML(item.link)}" target="_blank" rel="noopener">Mở link ↗</a>` : ""}
+            ${item.link ? `<a class="btn-ghost" href="${escapeHTML(item.link)}" target="_blank" rel="noopener">Mở bài giảng ↗</a>` : ""}
             ${!item.done ? `<button type="button" class="btn-ok" data-review="${item.id}">✓ Đã ôn</button>` : ""}
             <button type="button" class="btn-del" data-delete="${item.id}">Xoá</button>
           </div>
@@ -155,18 +194,21 @@
 
     fullForm.addEventListener("submit", (e) => {
       e.preventDefault();
+      const subObj = SUBJECTS.find((s) => s.id === selSubject.value) || SUBJECTS[0];
       createLesson({
         title: document.getElementById("fl-title").value,
-        subjectName: document.getElementById("fl-subject").value,
-        grade: document.getElementById("fl-grade").value,
+        subjectName: subObj.name,
+        grade: selGrade.value,
         link: document.getElementById("fl-link").value,
         note: document.getElementById("fl-note").value
       });
       fullForm.reset();
+      refreshLecturePresets();
       fullForm.classList.add("hidden");
       renderPlan();
     });
 
+    refreshLecturePresets();
     renderPlan();
   </script>
 </body>
