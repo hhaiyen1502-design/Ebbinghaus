@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Gia Sư &amp; Ôn Tập THCS - Huỳnh Hải Yến</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">🤖</div>
+        <div>
+          <strong>AI Gia Sư THCS</strong>
+          <small>Tác giả: HUỲNH HẢI YẾN</small>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist">
+        <button type="button" class="nav-btn active" data-tab="chat">💬 Trò chuyện với AI Gia sư</button>
+        <button type="button" class="nav-btn" data-tab="quiz">📝 Luyện đề &amp; Trắc nghiệm nhanh</button>
+        <button type="button" class="nav-btn" data-tab="ebbinghaus">📅 Lịch ôn Ebbinghaus (1-3-7-14-30)</button>
+        <button type="button" class="nav-btn" data-tab="settings">🔑 Kết nối API AI thật (tuỳ chọn)</button>
+      </nav>
+
+      <div class="context-card">
+        <label for="sel-grade">Khối lớp của bạn</label>
+        <select id="sel-grade">
+          <option value="Lớp 6">Lớp 6</option>
+          <option value="Lớp 7">Lớp 7</option>
+          <option value="Lớp 8">Lớp 8</option>
+          <option value="Lớp 9" selected>Lớp 9</option>
+        </select>
+
+        <label for="sel-subject" style="margin-top:10px;">Môn đang học</label>
+        <select id="sel-subject">
+          <option value="Toán học">📐 Toán học</option>
+          <option value="Ngữ văn">📖 Ngữ văn</option>
+          <option value="Tiếng Anh">🌐 Tiếng Anh</option>
+          <option value="Khoa học tự nhiên">🔬 Khoa học tự nhiên</option>
+          <option value="Lịch sử và Địa lí">🗺️ Lịch sử và Địa lí</option>
+          <option value="Tin học">💻 Tin học</option>
+          <option value="Công nghệ">🛠️ Công nghệ</option>
+          <option value="Giáo dục công dân">⚖️ Giáo dục công dân</option>
+        </select>
+
+        <div class="status-pill" id="ai-mode-badge">🟢 Chế độ AI Offline tích hợp sẵn</div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+<div style="margin-bottom:14px;">
+  <a href="index.html" style="display:inline-block; padding:8px 14px; background:#fff; border:1px solid #cbd5e1; border-radius:10px; text-decoration:none; color:#1e1b4b; font-weight:700; font-size:13px;">← Về Ebbinghaus THCS</a>
+</div>
+
+      <!-- TAB 1: CHAT AI GIA SƯ -->
+      <section id="tab-chat" class="tab-panel active">
+        <header class="top-bar">
+          <div>
+            <h1>Trợ lý AI Hỗ trợ Học tập THCS</h1>
+            <p>Hỏi công thức, giải thích bài học, dịch câu Tiếng Anh, tóm tắt kiến thức hoặc tạo lịch ôn tập.</p>
+          </div>
+          <button type="button" class="btn-ghost" id="btn-clear-chat">🗑️ Xoá đoạn chat</button>
+        </header>
+
+        <div class="quick-prompts">
+          <button type="button" class="prompt-chip" data-prompt="Tóm tắt trọng tâm môn đang chọn của khối lớp hiện tại">📌 Tóm tắt trọng tâm môn</button>
+          <button type="button" class="prompt-chip" data-prompt="Cho mình 5 công thức hoặc quy tắc quan trọng nhất cần nhớ">📐 Công thức / Quy tắc vàng</button>
+          <button type="button" class="prompt-chip" data-prompt="Giải thích phương pháp ôn tập Ebbinghaus 1-3-7-14-30 ngày">🧠 Cách nhớ lâu Ebbinghaus</button>
+          <button type="button" class="prompt-chip" data-prompt="Cho mình 1 câu hỏi thử sức nhanh ngay bây giờ">⚡ Đố nhanh 1 câu</button>
+        </div>
+
+        <div id="chat-box" class="chat-box"></div>
+
+        <form id="chat-form" class="chat-input-bar">
+          <input type="text" id="chat-input" placeholder="Nhập câu hỏi bài học của bạn (VD: Định lí Viète là gì? / Câu điều kiện loại 2...)..." autocomplete="off" required />
+          <button type="submit" class="btn-primary">Gửi AI ↗</button>
+        </form>
+      </section>
+
+      <!-- TAB 2: LUYỆN ĐỀ NHANH -->
+      <section id="tab-quiz" class="tab-panel">
+        <header class="top-bar">
+          <div>
+            <h1>📝 Trắc nghiệm &amp; Luyện tập nhanh theo môn</h1>
+            <p>Chọn môn và khối lớp ở thanh bên trái rồi bấm tạo bộ câu hỏi kiểm tra trí nhớ chủ động (Active Recall).</p>
+          </div>
+          <button type="button" class="btn-primary" id="btn-gen-quiz">🎲 Tạo bộ câu hỏi mới</button>
+        </header>
+
+        <div id="quiz-container" class="quiz-list"></div>
+      </section>
+
+      <!-- TAB 3: LỊCH ÔN EBBINGHAUS -->
+      <section id="tab-ebbinghaus" class="tab-panel">
+        <header class="top-bar">
+          <div>
+            <h1>📅 Lịch nhắc ôn tập Ebbinghaus</h1>
+            <p>Tự động hẹn nhắc lại kiến thức sau <strong>1 · 3 · 7 · 14 · 30 ngày</strong>.</p>
+          </div>
+        </header>
+
+        <form id="eb-form" class="card-box inline-grid">
+          <input type="text" id="eb-title" placeholder="Tên bài vừa học xong (VD: Hằng đẳng thức đáng nhớ)..." required />
+          <input type="text" id="eb-note" placeholder="Ghi chú công thức / ý chính..." />
+          <button type="submit" class="btn-primary">+ Lưu &amp; Hẹn ngày mai</button>
+        </form>
+
+        <div id="eb-list" class="eb-list"></div>
+      </section>
+
+      <!-- TAB 4: CÀI ĐẶT API AI THẬT -->
+      <section id="tab-settings" class="tab-panel">
+        <header class="top-bar">
+          <div>
+            <h1>🔑 Kết nối API AI (Gemini / OpenAI)</h1>
+            <p>Mặc định trợ lý đã hoạt động ngay không cần mạng hay API Key. Nếu muốn AI trả lời mở rộng mọi bài tập tự luận, bạn có thể dán API Key vào đây (lưu trên trình duyệt của bạn).</p>
+          </div>
+        </header>
+
+        <div class="card-box">
+          <label for="api-provider">Chọn nhà cung cấp AI</label>
+          <select id="api-provider">
+            <option value="offline">Chế độ Offline thông minh (Không cần Key)</option>
+            <option value="gemini">Google Gemini API (gemini-2.5-flash)</option>
+            <option value="openai">OpenAI Compatible API (gpt-4o-mini)</option>
+          </select>
+
+          <label for="api-key" style="margin-top:14px;">API Key của bạn (chỉ lưu trong LocalStorage trình duyệt)</label>
+          <input type="password" id="api-key" placeholder="AIzaSy... hoặc sk-..." />
+
+          <div style="margin-top:14px; display:flex; gap:10px;">
+            <button type="button" class="btn-primary" id="btn-save-api">💾 Lưu cấu hình AI</button>
+            <button type="button" class="btn-ghost" id="btn-reset-api">Dùng lại chế độ Offline</button>
+          </div>
+          <p id="api-save-msg" class="muted-note" style="margin-top:10px;"></p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="knowledge.js"></script>
+  <script src="ai-engine.js"></script>
+</body>
+</html>
